@@ -135,6 +135,14 @@ app.post('/api/reject', async (req, res) => {
 });
 
 /**
+ * GET /api/health
+ * Simple health check for external services/RPA
+ */
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', message: 'DocVerify server is running' });
+});
+
+/**
  * GET /api/applications
  * Get all applications
  */

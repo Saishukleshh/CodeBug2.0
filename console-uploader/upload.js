@@ -144,6 +144,23 @@ function postMultipart(url, boundary, body) {
   });
 }
 
+// ─── Health check ─────────────────────────────────────────────────────────────
+function checkServerHealth(url) {
+  return new Promise((resolve) => {
+    try {
+      const parsed = new URL(url);
+      const transport = parsed.protocol === 'https:' ? https : http;
+      const req = transport.get(`${url}/api/health`, (res) => {
+        resolve(res.statusCode === 200);
+      });
+      req.on('error', () => resolve(false));
+      req.setTimeout(2500, () => { req.destroy(); resolve(false); });
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
 // ─── Spinner ──────────────────────────────────────────────────────────────────
 function createSpinner(label) {
   const frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
@@ -215,6 +232,20 @@ async function main() {
 
   const serverUrl = args.server || 'http://localhost:5000';
   const endpoint = `${serverUrl}/api/console-upload`;
+
+  // ─── Step 0: Check server ───────────────────────────────────────────────────
+  step(0, 'Checking server connectivity…');
+  const spinnerHealth = createSpinner('Pinging server...');
+  const isHealthy = await checkServerHealth(serverUrl);
+  spinnerHealth.stop();
+  
+  if (!isHealthy) {
+    error('Backend server is not running or unreachable.');
+    console.log(`\n${c.yellow}  Make sure you started the backend server:${c.reset}`);
+    console.log(`  ${c.dim}cd backend && npm start${c.reset}\n`);
+    process.exit(1);
+  }
+  success(`Connected to server at ${serverUrl}`);
 
   // ─── Step 1: Validate arguments ───────────────────────────────────────────
   step(1, 'Validating document paths…');
