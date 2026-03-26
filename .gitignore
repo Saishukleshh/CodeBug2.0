@@ -1,0 +1,11 @@
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+console-uploader/node_modules/
+.env
+backend/.env
+frontend/.env
+console-uploader/.env
+
+frontend/build/
+.DS_Store

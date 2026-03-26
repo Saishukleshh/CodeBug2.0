@@ -1,0 +1,18 @@
+{
+  "name": "codehug",
+  "version": "1.0.0",
+  "description": "DocVerify Portal - Full-stack document verification system",
+  "scripts": {
+    "backend": "node backend/server.js",
+    "backend:dev": "cd backend && npx nodemon server.js",
+    "frontend": "cd frontend && npm start",
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
