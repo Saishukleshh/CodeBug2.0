@@ -112,8 +112,38 @@ app.post('/api/submit', upload.single('aadhar_doc'), async (req, res) => {
 });
 
 /**
+ * POST /api/approve
+ * Approve an application by application_number and store in approved_applications table
+ */
+app.post('/api/approve', async (req, res) => {
+  try {
+    const { application_number } = req.body;
+    if (!application_number) {
+      return res.status(400).json({ success: false, message: 'Application number is required.' });
+    }
+
+    // Insert into separate DB table as requested
+    await db.execute(
+      `INSERT IGNORE INTO approved_applications (application_number) VALUES (?)`,
+      [application_number]
+    );
+
+    // Update main tracking status
+    await db.execute(
+      `UPDATE applications SET status = 'approved' WHERE application_number = ?`,
+      [application_number]
+    );
+
+    res.json({ success: true, message: 'Application approved and moved to approved_applications DB.' });
+  } catch (err) {
+    console.error('Approve error:', err);
+    res.status(500).json({ success: false, message: 'Server error: ' + err.message });
+  }
+});
+
+/**
  * POST /api/reject
- * Reject an application by application_number
+ * Reject an application by application_number and store in rejected_applications table
  */
 app.post('/api/reject', async (req, res) => {
   try {
@@ -122,12 +152,19 @@ app.post('/api/reject', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Application number is required.' });
     }
 
+    // Insert into separate DB table as requested
+    await db.execute(
+      `INSERT IGNORE INTO rejected_applications (application_number, reason) VALUES (?, 'Rejected via portal')`,
+      [application_number]
+    );
+
+    // Update main tracking status
     await db.execute(
       `UPDATE applications SET status = 'rejected' WHERE application_number = ?`,
       [application_number]
     );
 
-    res.json({ success: true, message: 'Application rejected.' });
+    res.json({ success: true, message: 'Application rejected and moved to rejected_applications DB.' });
   } catch (err) {
     console.error('Reject error:', err);
     res.status(500).json({ success: false, message: 'Server error: ' + err.message });
@@ -230,6 +267,38 @@ app.post(
     }
   }
 );
+
+/**
+ * GET /api/application/:appNumber
+ * Applicant Portal — look up a single application with its uploaded documents
+ */
+app.get('/api/application/:appNumber', async (req, res) => {
+  try {
+    const { appNumber } = req.params;
+    if (!appNumber) {
+      return res.status(400).json({ success: false, message: 'Application number is required.' });
+    }
+
+    const [[app]] = await db.execute(
+      `SELECT * FROM applications WHERE application_number = ? LIMIT 1`,
+      [appNumber]
+    );
+
+    if (!app) {
+      return res.status(404).json({ success: false, message: 'No application found for that number.' });
+    }
+
+    const [docs] = await db.execute(
+      `SELECT doc_type, file_path, uploaded_at FROM uploaded_documents WHERE application_number = ? ORDER BY uploaded_at ASC`,
+      [appNumber]
+    );
+
+    res.json({ success: true, application: app, documents: docs });
+  } catch (err) {
+    console.error('Applicant lookup error:', err);
+    res.status(500).json({ success: false, message: 'Server error: ' + err.message });
+  }
+});
 
 // ─── Start Server ─────────────────────────────────────────────────────────────
 app.listen(PORT, () => {

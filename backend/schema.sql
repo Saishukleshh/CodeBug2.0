@@ -25,6 +25,23 @@ CREATE TABLE IF NOT EXISTS applications (
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- Approved Applications Table
+CREATE TABLE IF NOT EXISTS approved_applications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  application_number VARCHAR(20) UNIQUE NOT NULL,
+  approved_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (application_number) REFERENCES applications(application_number) ON DELETE CASCADE
+);
+
+-- Rejected Applications Table
+CREATE TABLE IF NOT EXISTS rejected_applications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  application_number VARCHAR(20) UNIQUE NOT NULL,
+  reason TEXT,
+  rejected_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (application_number) REFERENCES applications(application_number) ON DELETE CASCADE
+);
+
 -- Uploaded documents reference table (used by console uploader)
 CREATE TABLE IF NOT EXISTS uploaded_documents (
   id INT AUTO_INCREMENT PRIMARY KEY,
